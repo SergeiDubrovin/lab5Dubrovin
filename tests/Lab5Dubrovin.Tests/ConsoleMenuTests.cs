@@ -12,7 +12,8 @@ public sealed class ConsoleMenuTests
         "1. Добавить уровень",
         "2. Удалить уровень",
         "3. Изменить уровень",
-        "4. Выйти из игры"
+        "4. Просмотреть уровень",
+        "5. Выйти из игры"
     ];
 
     private static string RunMenu(LevelGenerator generator, params string[] inputLines)
@@ -31,12 +32,12 @@ public sealed class ConsoleMenuTests
         Regex.Matches(output, Regex.Escape(ExpectedMenuItems[0])).Count;
 
     [Fact]
-    public void Run_WhenExitSelected_ShowsExactlyFourRequiredItemsAndTerminates()
+    public void Run_WhenExitSelected_ShowsExactlyFiveRequiredItemsAndTerminates()
     {
         using var workspace = new TempWorkspace();
         var generator = new LevelGenerator(workspace.RootPath);
 
-        var output = RunMenu(generator, "4");
+        var output = RunMenu(generator, "5");
 
         var numberedLines = output
             .Split(["\r\n", "\r", "\n"], StringSplitOptions.RemoveEmptyEntries)
@@ -49,14 +50,14 @@ public sealed class ConsoleMenuTests
 
     [Theory]
     [InlineData("0")]
-    [InlineData("5")]
+    [InlineData("6")]
     [InlineData("abc")]
     public void Run_WhenMenuChoiceIsInvalid_ShowsErrorAndReturnsToMenu(string invalidChoice)
     {
         using var workspace = new TempWorkspace();
         var generator = new LevelGenerator(workspace.RootPath);
 
-        var output = RunMenu(generator, invalidChoice, "4");
+        var output = RunMenu(generator, invalidChoice, "5");
 
         Assert.Equal(2, CountMainMenu(output));
         Assert.Contains("ошибк", output.ToLowerInvariant());
@@ -68,7 +69,7 @@ public sealed class ConsoleMenuTests
         using var workspace = new TempWorkspace();
         var generator = new LevelGenerator(workspace.RootPath);
 
-        var output = RunMenu(generator, "1", "Лес", "5", "6", "4");
+        var output = RunMenu(generator, "1", "Лес", "5", "6", "5");
 
         var path = workspace.LevelPath("Лес");
         Assert.True(File.Exists(path));
@@ -93,7 +94,7 @@ public sealed class ConsoleMenuTests
             "1", "Поляна", "4", "5",
             "3", "Поляна", "3", "2", "#",
             "3", "Поляна", "2", "2", "$",
-            "4");
+            "5");
 
         var actual = File.ReadAllLines(workspace.LevelPath("Поляна"));
         Assert.Equal(
@@ -114,7 +115,7 @@ public sealed class ConsoleMenuTests
         using var workspace = new TempWorkspace();
         var generator = new LevelGenerator(workspace.RootPath);
 
-        var output = RunMenu(generator, "1", "Маленький", "1", "1", "4");
+        var output = RunMenu(generator, "1", "Маленький", "1", "1", "5");
 
         Assert.False(File.Exists(workspace.LevelPath("Маленький")));
         Assert.True(CountMainMenu(output) >= 2);
@@ -130,7 +131,7 @@ public sealed class ConsoleMenuTests
         generator.CreateLevel("Второй", 4, 4);
         var secondBytes = File.ReadAllBytes(workspace.LevelPath("Второй"));
 
-        var output = RunMenu(generator, "2", "Первый", "4");
+        var output = RunMenu(generator, "2", "Первый", "5");
 
         Assert.False(File.Exists(workspace.LevelPath("Первый")));
         Assert.Equal(secondBytes, File.ReadAllBytes(workspace.LevelPath("Второй")));
@@ -141,15 +142,97 @@ public sealed class ConsoleMenuTests
     [Theory]
     [InlineData("2")]
     [InlineData("3")]
-    public void Run_DeleteOrEditWithoutLevels_ShowsMessageAndReturnsToMenu(string command)
+    [InlineData("4")]
+    public void Run_DeleteEditOrViewWithoutLevels_ShowsMessageAndReturnsToMenu(string command)
     {
         using var workspace = new TempWorkspace();
         var generator = new LevelGenerator(workspace.RootPath);
 
-        var output = RunMenu(generator, command, "4");
+        var output = RunMenu(generator, command, "5");
 
         Assert.True(CountMainMenu(output) >= 2);
         Assert.Matches(@"(?i)нет.*уровн", output);
+    }
+
+    [Fact]
+    public void Run_ViewCommand_DisplaysSelectedLevelWithoutModifyingOrDeletingIt()
+    {
+        using var workspace = new TempWorkspace();
+        var original = new[]
+        {
+            "######",
+            "#@$$.#",
+            "#....#",
+            "######"
+        };
+        workspace.WriteLevel("Комната", original);
+        var path = workspace.LevelPath("Комната");
+        var originalBytes = File.ReadAllBytes(path);
+        var generator = new LevelGenerator(workspace.RootPath);
+
+        var output = RunMenu(generator, "4", "Комната", "5");
+
+        Assert.True(File.Exists(path));
+        Assert.Equal(originalBytes, File.ReadAllBytes(path));
+        Assert.Contains("Комната", output);
+        Assert.All(original, row => Assert.Contains(row, output));
+        Assert.True(CountMainMenu(output) >= 2);
+    }
+
+    [Fact]
+    public void Run_ViewCommand_WhenLevelDoesNotExist_ShowsErrorAndReturnsToMenu()
+    {
+        using var workspace = new TempWorkspace();
+        workspace.WriteLevel("Комната", "@....", ".....", ".....", ".....");
+        var path = workspace.LevelPath("Комната");
+        var originalBytes = File.ReadAllBytes(path);
+        var generator = new LevelGenerator(workspace.RootPath);
+
+        var output = RunMenu(generator, "4", "Несуществующий", "5");
+
+        Assert.Equal(originalBytes, File.ReadAllBytes(path));
+        Assert.Contains("ошибк", output.ToLowerInvariant());
+        Assert.True(CountMainMenu(output) >= 2);
+    }
+
+    [Theory]
+    [InlineData(2, 2, '@', "игрок")]
+    [InlineData(3, 2, '$', "ящик")]
+    [InlineData(1, 1, '#', "стена")]
+    [InlineData(5, 2, '.', "пустая клетка")]
+    public void Run_EditCommand_AfterCellSelection_ShowsWhatIsInThatCell(
+        int x,
+        int y,
+        char currentSymbol,
+        string description)
+    {
+        using var workspace = new TempWorkspace();
+        var original = new[]
+        {
+            "######",
+            "#@$$.#",
+            "#....#",
+            "######"
+        };
+        workspace.WriteLevel("Комната", original);
+        var generator = new LevelGenerator(workspace.RootPath);
+
+        var output = RunMenu(
+            generator,
+            "3",
+            "Комната",
+            x.ToString(CultureInfo.InvariantCulture),
+            y.ToString(CultureInfo.InvariantCulture),
+            currentSymbol.ToString(),
+            "5");
+
+        var cellDescription = $"В клетке ({x}; {y}): {currentSymbol} — {description}.";
+        Assert.Contains(cellDescription, output);
+        var descriptionIndex = output.IndexOf(cellDescription, StringComparison.Ordinal);
+        var newValuePromptIndex = output.IndexOf("Введите новый объект", StringComparison.Ordinal);
+        Assert.True(descriptionIndex >= 0);
+        Assert.True(newValuePromptIndex > descriptionIndex);
+        Assert.True(CountMainMenu(output) >= 2);
     }
 
     [Theory]
@@ -180,7 +263,7 @@ public sealed class ConsoleMenuTests
             x.ToString(CultureInfo.InvariantCulture),
             y.ToString(CultureInfo.InvariantCulture),
             symbol.ToString(),
-            "4");
+            "5");
 
         var actual = File.ReadAllLines(workspace.LevelPath("Комната"));
         Assert.Equal(original.Length, actual.Length);
@@ -208,7 +291,7 @@ public sealed class ConsoleMenuTests
         workspace.WriteLevel("Комната", original);
         var generator = new LevelGenerator(workspace.RootPath);
 
-        var output = RunMenu(generator, "3", "Комната", "99", "2", "#", "4");
+        var output = RunMenu(generator, "3", "Комната", "99", "2", "5");
 
         Assert.Equal(original, File.ReadAllLines(workspace.LevelPath("Комната")));
         Assert.Contains("ошибк", output.ToLowerInvariant());
