@@ -31,6 +31,11 @@ public sealed class ConsoleMenuTests
     private static int CountMainMenu(string output) =>
         Regex.Matches(output, Regex.Escape(ExpectedMenuItems[0])).Count;
 
+    private static int CountExactLines(string output, string expectedLine) =>
+        output
+            .Split(["\r\n", "\r", "\n"], StringSplitOptions.RemoveEmptyEntries)
+            .Count(line => line.Trim() == expectedLine);
+
     [Fact]
     public void Run_WhenExitSelected_ShowsExactlyFiveRequiredItemsAndTerminates()
     {
@@ -233,6 +238,43 @@ public sealed class ConsoleMenuTests
         Assert.True(descriptionIndex >= 0);
         Assert.True(newValuePromptIndex > descriptionIndex);
         Assert.True(CountMainMenu(output) >= 2);
+    }
+
+    [Fact]
+    public void Run_EditCommand_ShowsLegendForEverySymbolEachTimeBeforeCoordinates()
+    {
+        using var workspace = new TempWorkspace();
+        var original = new[]
+        {
+            "######",
+            "#@$$.#",
+            "#....#",
+            "######"
+        };
+        workspace.WriteLevel("Комната", original);
+        var generator = new LevelGenerator(workspace.RootPath);
+
+        var output = RunMenu(
+            generator,
+            "3", "Комната", "2", "2", "@",
+            "3", "Комната", "2", "2", "@",
+            "5");
+
+        const string heading = "Обозначения клеток:";
+        var legendLines = new[]
+        {
+            "@ — игрок",
+            "$ — ящик",
+            "# — стена",
+            ". — пустая клетка"
+        };
+
+        Assert.Equal(2, CountExactLines(output, heading));
+        Assert.All(legendLines, line => Assert.Equal(2, CountExactLines(output, line)));
+        var firstHeadingIndex = output.IndexOf(heading, StringComparison.Ordinal);
+        var firstCoordinatePromptIndex = output.IndexOf("Введите координату X", StringComparison.Ordinal);
+        Assert.True(firstHeadingIndex >= 0);
+        Assert.True(firstCoordinatePromptIndex > firstHeadingIndex);
     }
 
     [Theory]
