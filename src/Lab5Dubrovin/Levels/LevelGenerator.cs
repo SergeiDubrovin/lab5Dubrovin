@@ -52,7 +52,7 @@ public sealed class LevelGenerator
     }
 
     /// <summary>
-    /// Создаёт допустимый уровень и возвращает путь к его txt-файлу.
+    /// Создаёт пустой уровень с одним игроком и возвращает путь к его txt-файлу.
     /// </summary>
     public string CreateLevel(string name, int height, int width)
     {
@@ -66,7 +66,7 @@ public sealed class LevelGenerator
         }
 
         Directory.CreateDirectory(LevelsDirectory);
-        var rows = GenerateLayout(height, width);
+        var rows = GeneratePlayerOnlyLayout(height, width);
 
         try
         {
@@ -140,70 +140,23 @@ public sealed class LevelGenerator
         row[x - 1] = symbol;
         rows[y - 1] = new string(row);
 
-        if (!ContainsRequiredObjects(rows))
+        if (!ContainsPlayer(rows))
         {
             throw new LevelValidationException(
-                "После изменения в уровне должны остаться игрок, ящик и стена.");
+                "После изменения в уровне должен остаться игрок.");
         }
 
         File.WriteAllLines(GetLevelPath(name), rows, Utf8WithoutBom);
     }
 
-    private static string[] GenerateLayout(int height, int width)
-    {
-        var hasInterior = height >= 3 && width >= 3 && (height > 3 || width > 3);
-        return hasInterior
-            ? GenerateWalledLayout(height, width)
-            : GenerateCompactLayout(height, width);
-    }
-
     /// <summary>
-    /// Строит поле со стенами по периметру, игроком в левом верхнем углу
-    /// внутренней области и ящиками в шахматном порядке.
+    /// Создаёт полностью пустое поле и ставит игрока в левый верхний угол.
+    /// Ящики и стены автоматически не генерируются — их добавляет пользователь.
     /// </summary>
-    private static string[] GenerateWalledLayout(int height, int width)
+    private static string[] GeneratePlayerOnlyLayout(int height, int width)
     {
         var cells = CreateEmptyGrid(height, width);
-
-        for (var y = 0; y < height; y++)
-        {
-            for (var x = 0; x < width; x++)
-            {
-                var onBorder = x == 0 || y == 0 || x == width - 1 || y == height - 1;
-                if (onBorder)
-                {
-                    cells[y][x] = LevelSymbols.Wall;
-                }
-                else if ((x + y) % 2 == 1)
-                {
-                    cells[y][x] = LevelSymbols.Box;
-                }
-            }
-        }
-
-        cells[1][1] = LevelSymbols.Player;
-        return ToRows(cells);
-    }
-
-    /// <summary>
-    /// Для полей 2×2, 2×N, N×2 и 3×3, где рамка не оставляет места
-    /// для игрока и ящика, создаёт минимальную допустимую раскладку.
-    /// </summary>
-    private static string[] GenerateCompactLayout(int height, int width)
-    {
-        var cells = CreateEmptyGrid(height, width);
-        cells[0][0] = LevelSymbols.Wall;
-        cells[0][1] = LevelSymbols.Player;
-
-        if (width >= 3)
-        {
-            cells[0][2] = LevelSymbols.Box;
-        }
-        else
-        {
-            cells[1][1] = LevelSymbols.Box;
-        }
-
+        cells[0][0] = LevelSymbols.Player;
         return ToRows(cells);
     }
 
@@ -222,13 +175,8 @@ public sealed class LevelGenerator
     private static string[] ToRows(char[][] cells) =>
         cells.Select(row => new string(row)).ToArray();
 
-    private static bool ContainsRequiredObjects(IEnumerable<string> rows)
-    {
-        var cells = string.Concat(rows);
-        return cells.Contains(LevelSymbols.Player)
-            && cells.Contains(LevelSymbols.Box)
-            && cells.Contains(LevelSymbols.Wall);
-    }
+    private static bool ContainsPlayer(IEnumerable<string> rows) =>
+        string.Concat(rows).Contains(LevelSymbols.Player);
 
     private static void ValidateDimensions(int height, int width)
     {
@@ -272,10 +220,10 @@ public sealed class LevelGenerator
             }
         }
 
-        if (!ContainsRequiredObjects(rows))
+        if (!ContainsPlayer(rows))
         {
             throw new LevelValidationException(
-                $"В уровне «{name}» должны быть игрок, ящик и стена.");
+                $"В уровне «{name}» должен быть игрок.");
         }
     }
 
