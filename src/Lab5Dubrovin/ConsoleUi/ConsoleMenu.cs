@@ -15,6 +15,7 @@ public sealed class ConsoleMenu
         "Добавить уровень",
         "Удалить уровень",
         "Изменить уровень",
+        "Просмотреть уровень",
         "Выйти из игры"
     ];
 
@@ -58,10 +59,13 @@ public sealed class ConsoleMenu
                         EditLevel();
                         break;
                     case "4":
+                        ViewLevel();
+                        break;
+                    case "5":
                         _output.WriteLine("Выход из игры.");
                         return;
                     default:
-                        WriteError("выберите пункт меню от 1 до 4.");
+                        WriteError("выберите пункт меню от 1 до 5.");
                         break;
                 }
             }
@@ -121,6 +125,19 @@ public sealed class ConsoleMenu
 
         var x = ReadInt("Введите координату X (столбец, начиная с 1): ");
         var y = ReadInt("Введите координату Y (строка, начиная с 1): ");
+
+        var width = rows[0].Length;
+        var height = rows.Length;
+        if (x < 1 || x > width || y < 1 || y > height)
+        {
+            throw new LevelValidationException(
+                $"Координаты ({x}; {y}) находятся за пределами поля {width}×{height}.");
+        }
+
+        var currentSymbol = rows[y - 1][x - 1];
+        _output.WriteLine(
+            $"В клетке ({x}; {y}): {currentSymbol} — {DescribeCell(currentSymbol)}.");
+
         var symbolText = ReadTrimmedLine("Введите новый объект (#, @, $ или .): ");
         if (symbolText.Length != 1)
         {
@@ -131,6 +148,32 @@ public sealed class ConsoleMenu
         _generator.SetCell(name, x, y, symbolText[0]);
         _output.WriteLine("Клетка изменена.");
     }
+
+    private void ViewLevel()
+    {
+        if (!ShowLevels())
+        {
+            return;
+        }
+
+        var name = ReadTrimmedLine("Введите название уровня для просмотра: ");
+        var rows = _generator.LoadLevel(name);
+
+        _output.WriteLine($"Уровень «{name}»:");
+        foreach (var row in rows)
+        {
+            _output.WriteLine(row);
+        }
+    }
+
+    private static string DescribeCell(char symbol) => symbol switch
+    {
+        LevelSymbols.Empty => "пустая клетка",
+        LevelSymbols.Wall => "стена",
+        LevelSymbols.Player => "игрок",
+        LevelSymbols.Box => "ящик",
+        _ => "неизвестный объект"
+    };
 
     private bool ShowLevels()
     {
