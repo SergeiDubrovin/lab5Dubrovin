@@ -1,0 +1,167 @@
+using System.Globalization;
+using Lab5Dubrovin.Levels;
+
+namespace Lab5Dubrovin.ConsoleUi;
+
+/// <summary>
+/// Консольное меню управления хранилищем уровней.
+/// </summary>
+public sealed class ConsoleMenu
+{
+    private const string NoLevelsMessage = "Нет доступных уровней.";
+
+    private static readonly string[] MainMenuItems =
+    [
+        "Добавить уровень",
+        "Удалить уровень",
+        "Изменить уровень",
+        "Выйти из игры"
+    ];
+
+    private readonly LevelGenerator _generator;
+    private readonly TextReader _input;
+    private readonly TextWriter _output;
+
+    public ConsoleMenu(LevelGenerator generator, TextReader input, TextWriter output)
+    {
+        ArgumentNullException.ThrowIfNull(generator);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(output);
+
+        _generator = generator;
+        _input = input;
+        _output = output;
+    }
+
+    public void Run()
+    {
+        while (true)
+        {
+            ShowMainMenu();
+            var input = _input.ReadLine();
+            if (input is null)
+            {
+                return;
+            }
+
+            try
+            {
+                switch (input.Trim())
+                {
+                    case "1":
+                        AddLevel();
+                        break;
+                    case "2":
+                        DeleteLevel();
+                        break;
+                    case "3":
+                        EditLevel();
+                        break;
+                    case "4":
+                        _output.WriteLine("Выход из игры.");
+                        return;
+                    default:
+                        WriteError("выберите пункт меню от 1 до 4.");
+                        break;
+                }
+            }
+            catch (LevelException ex)
+            {
+                WriteError(ex.Message);
+            }
+        }
+    }
+
+    private void ShowMainMenu()
+    {
+        _output.WriteLine("=== Генератор уровней ===");
+        for (var index = 0; index < MainMenuItems.Length; index++)
+        {
+            _output.WriteLine($"{index + 1}. {MainMenuItems[index]}");
+        }
+    }
+
+    private void AddLevel()
+    {
+        var name = ReadTrimmedLine("Введите название уровня: ");
+        var height = ReadInt("Введите высоту игрового поля: ");
+        var width = ReadInt("Введите ширину игрового поля: ");
+
+        var path = _generator.CreateLevel(name, height, width);
+        _output.WriteLine($"Уровень «{name}» создан: {path}");
+    }
+
+    private void DeleteLevel()
+    {
+        if (!ShowLevels())
+        {
+            return;
+        }
+
+        var name = ReadTrimmedLine("Введите название уровня для удаления: ");
+        _generator.DeleteLevel(name);
+        _output.WriteLine($"Уровень «{name}» удалён.");
+    }
+
+    private void EditLevel()
+    {
+        if (!ShowLevels())
+        {
+            return;
+        }
+
+        var name = ReadTrimmedLine("Введите название уровня для изменения: ");
+        var rows = _generator.LoadLevel(name);
+
+        _output.WriteLine("Текущий уровень:");
+        foreach (var row in rows)
+        {
+            _output.WriteLine(row);
+        }
+
+        var x = ReadInt("Введите координату X (столбец, начиная с 1): ");
+        var y = ReadInt("Введите координату Y (строка, начиная с 1): ");
+        var symbolText = ReadTrimmedLine("Введите новый объект (#, @, $ или .): ");
+        if (symbolText.Length != 1)
+        {
+            throw new LevelValidationException(
+                "Введите ровно один символ объекта: #, @, $ или .");
+        }
+
+        _generator.SetCell(name, x, y, symbolText[0]);
+        _output.WriteLine("Клетка изменена.");
+    }
+
+    private bool ShowLevels()
+    {
+        var names = _generator.GetLevelNames();
+        if (names.Count == 0)
+        {
+            _output.WriteLine(NoLevelsMessage);
+            return false;
+        }
+
+        _output.WriteLine("Доступные уровни: " + string.Join(", ", names));
+        return true;
+    }
+
+    private string ReadTrimmedLine(string prompt)
+    {
+        _output.Write(prompt);
+        return (_input.ReadLine() ?? string.Empty).Trim();
+    }
+
+    private int ReadInt(string prompt)
+    {
+        var value = ReadTrimmedLine(prompt);
+        if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result))
+        {
+            throw new LevelValidationException("Ожидается целое число.");
+        }
+
+        return result;
+    }
+
+    private void WriteError(string message) =>
+        _output.WriteLine("Ошибка: " + message);
+}

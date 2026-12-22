@@ -7,6 +7,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lab5Dubrovin.Tests", "tests\Lab5Dubrovin.Tests\Lab5Dubrovin.Tests.csproj", "{A1D1C846-FC78-4AE4-B65F-DA30FCE72229}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lab5Dubrovin", "src\Lab5Dubrovin\Lab5Dubrovin.csproj", "{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -29,11 +33,24 @@ Global
 		{A1D1C846-FC78-4AE4-B65F-DA30FCE72229}.Release|x64.Build.0 = Release|Any CPU
 		{A1D1C846-FC78-4AE4-B65F-DA30FCE72229}.Release|x86.ActiveCfg = Release|Any CPU
 		{A1D1C846-FC78-4AE4-B65F-DA30FCE72229}.Release|x86.Build.0 = Release|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Debug|x64.Build.0 = Debug|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Debug|x86.Build.0 = Debug|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Release|x64.ActiveCfg = Release|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Release|x64.Build.0 = Release|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Release|x86.ActiveCfg = Release|Any CPU
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{A1D1C846-FC78-4AE4-B65F-DA30FCE72229} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{C98A6B22-8AF0-48A5-892F-E2640BF00DBA} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal
