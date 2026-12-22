@@ -19,6 +19,14 @@ public sealed class ConsoleMenu
         "Выйти из игры"
     ];
 
+    private static readonly string[] CellLegend =
+    [
+        $"{LevelSymbols.Player} — игрок",
+        $"{LevelSymbols.Box} — ящик",
+        $"{LevelSymbols.Wall} — стена",
+        $"{LevelSymbols.Empty} — пустая клетка"
+    ];
+
     private readonly LevelGenerator _generator;
     private readonly TextReader _input;
     private readonly TextWriter _output;
@@ -123,6 +131,8 @@ public sealed class ConsoleMenu
             _output.WriteLine(row);
         }
 
+        ShowCellLegend();
+
         var x = ReadInt("Введите координату X (столбец, начиная с 1): ");
         var y = ReadInt("Введите координату Y (строка, начиная с 1): ");
 
@@ -147,6 +157,18 @@ public sealed class ConsoleMenu
 
         _generator.SetCell(name, x, y, symbolText[0]);
         _output.WriteLine("Клетка изменена.");
+    }
+
+    private void ShowCellLegend()
+    {
+        _output.WriteLine();
+        _output.WriteLine("Обозначения клеток:");
+        foreach (var line in CellLegend)
+        {
+            _output.WriteLine("  " + line);
+        }
+
+        _output.WriteLine();
     }
 
     private void ViewLevel()
