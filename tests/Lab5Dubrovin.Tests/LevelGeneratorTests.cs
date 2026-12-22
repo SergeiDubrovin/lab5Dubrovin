@@ -13,8 +13,19 @@ public sealed class LevelGeneratorTests
         "######"
     ];
 
+    private static void AssertEmptyLevelWithOnlyPlayer(string[] rows, int height, int width)
+    {
+        LevelAssertions.MatchesSpecification(rows, height, width);
+
+        var cells = string.Concat(rows);
+        Assert.Equal(1, cells.Count(symbol => symbol == LevelAssertions.Player));
+        Assert.Equal(height * width - 1, cells.Count(symbol => symbol == LevelAssertions.Empty));
+        Assert.DoesNotContain(LevelAssertions.Box, cells);
+        Assert.DoesNotContain(LevelAssertions.Wall, cells);
+    }
+
     [Fact]
-    public void CreateLevel_WithValidArguments_CreatesTxtMatrixInLevelsSubdirectory()
+    public void CreateLevel_WithValidArguments_CreatesTxtMatrixWithOnlyPlayer()
     {
         using var workspace = new TempWorkspace();
         var generator = new LevelGenerator(workspace.RootPath);
@@ -27,14 +38,14 @@ public sealed class LevelGeneratorTests
         Assert.Equal(workspace.LevelsDirectory, Path.GetDirectoryName(expectedPath));
 
         var rows = File.ReadAllLines(expectedPath, Encoding.UTF8);
-        LevelAssertions.MatchesSpecification(rows, expectedHeight: 5, expectedWidth: 7);
+        AssertEmptyLevelWithOnlyPlayer(rows, height: 5, width: 7);
     }
 
     [Theory]
     [InlineData(2, 2)]
     [InlineData(3, 4)]
     [InlineData(8, 3)]
-    public void CreateLevel_WithVariousValidDimensions_CreatesValidMatrix(int height, int width)
+    public void CreateLevel_WithVariousValidDimensions_CreatesEmptyMatrixWithOnlyPlayer(int height, int width)
     {
         using var workspace = new TempWorkspace();
         var generator = new LevelGenerator(workspace.RootPath);
@@ -42,7 +53,7 @@ public sealed class LevelGeneratorTests
         var path = generator.CreateLevel("Поле", height, width);
 
         var rows = File.ReadAllLines(path, Encoding.UTF8);
-        LevelAssertions.MatchesSpecification(rows, height, width);
+        AssertEmptyLevelWithOnlyPlayer(rows, height, width);
     }
 
     [Theory]
@@ -261,35 +272,43 @@ public sealed class LevelGeneratorTests
     }
 
     [Theory]
-    [InlineData('.')]
-    [InlineData('#')]
-    public void SetCell_WhenEditWouldRemoveLastBox_ThrowsAndPreservesFile(char replacement)
+    [InlineData('.', "#@..#")]
+    [InlineData('#', "#@#.#")]
+    public void SetCell_WhenEditLeavesNoBoxes_AllowsLevelWithoutBoxes(
+        char replacement,
+        string expectedRow)
     {
         using var workspace = new TempWorkspace();
         var original = new[] { "#####", "#@$.#", "#####" };
         workspace.WriteLevel("Комната", original);
         var generator = new LevelGenerator(workspace.RootPath);
 
-        Assert.Throws<LevelValidationException>(
-            () => generator.SetCell("Комната", x: 3, y: 2, replacement));
+        generator.SetCell("Комната", x: 3, y: 2, replacement);
 
-        Assert.Equal(original, File.ReadAllLines(workspace.LevelPath("Комната")));
+        var actual = File.ReadAllLines(workspace.LevelPath("Комната"));
+        Assert.Equal(new[] { "#####", expectedRow, "#####" }, actual);
+        LevelAssertions.MatchesSpecification(actual, expectedHeight: 3, expectedWidth: 5);
+        Assert.DoesNotContain(LevelAssertions.Box, string.Concat(actual));
     }
 
     [Theory]
-    [InlineData('.')]
-    [InlineData('$')]
-    public void SetCell_WhenEditWouldRemoveLastWall_ThrowsAndPreservesFile(char replacement)
+    [InlineData('.', "@$...")]
+    [InlineData('$', "@$$..")]
+    public void SetCell_WhenEditLeavesNoWalls_AllowsLevelWithoutWalls(
+        char replacement,
+        string expectedFirstRow)
     {
         using var workspace = new TempWorkspace();
         var original = new[] { "@$#..", ".....", "....." };
         workspace.WriteLevel("Комната", original);
         var generator = new LevelGenerator(workspace.RootPath);
 
-        Assert.Throws<LevelValidationException>(
-            () => generator.SetCell("Комната", x: 3, y: 1, replacement));
+        generator.SetCell("Комната", x: 3, y: 1, replacement);
 
-        Assert.Equal(original, File.ReadAllLines(workspace.LevelPath("Комната")));
+        var actual = File.ReadAllLines(workspace.LevelPath("Комната"));
+        Assert.Equal(new[] { expectedFirstRow, ".....", "....." }, actual);
+        LevelAssertions.MatchesSpecification(actual, expectedHeight: 3, expectedWidth: 5);
+        Assert.DoesNotContain(LevelAssertions.Wall, string.Concat(actual));
     }
 
     [Fact]

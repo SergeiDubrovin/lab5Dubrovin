@@ -3,7 +3,8 @@ using Xunit;
 namespace Lab5Dubrovin.Tests;
 
 /// <summary>
-/// Проверки, которым должен удовлетворять любой допустимый уровень.
+/// Базовые проверки матрицы уровня: размеры, допустимые символы и наличие игрока.
+/// Ящики и стены необязательны — их размещает пользователь.
 /// </summary>
 internal static class LevelAssertions
 {
@@ -23,7 +24,5 @@ internal static class LevelAssertions
 
         Assert.All(cells, symbol => Assert.Contains(symbol, AllowedSymbols));
         Assert.Contains(Player, cells);
-        Assert.Contains(Box, cells);
-        Assert.Contains(Wall, cells);
     }
 }

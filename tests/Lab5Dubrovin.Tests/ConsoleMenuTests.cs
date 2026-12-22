@@ -72,12 +72,40 @@ public sealed class ConsoleMenuTests
 
         var path = workspace.LevelPath("Лес");
         Assert.True(File.Exists(path));
-        LevelAssertions.MatchesSpecification(
-            File.ReadAllLines(path),
-            expectedHeight: 5,
-            expectedWidth: 6);
+        var rows = File.ReadAllLines(path);
+        LevelAssertions.MatchesSpecification(rows, expectedHeight: 5, expectedWidth: 6);
+        var cells = string.Concat(rows);
+        Assert.Equal(1, cells.Count(symbol => symbol == LevelAssertions.Player));
+        Assert.DoesNotContain(LevelAssertions.Box, cells);
+        Assert.DoesNotContain(LevelAssertions.Wall, cells);
         Assert.True(CountMainMenu(output) >= 2);
         Assert.Contains("Лес", output);
+    }
+
+    [Fact]
+    public void Run_AddAndEditCommands_AllowUserToPlaceWallsAndBoxesOnGeneratedEmptyMap()
+    {
+        using var workspace = new TempWorkspace();
+        var generator = new LevelGenerator(workspace.RootPath);
+
+        RunMenu(
+            generator,
+            "1", "Поляна", "4", "5",
+            "3", "Поляна", "3", "2", "#",
+            "3", "Поляна", "2", "2", "$",
+            "4");
+
+        var actual = File.ReadAllLines(workspace.LevelPath("Поляна"));
+        Assert.Equal(
+            new[]
+            {
+                "@....",
+                ".$#..",
+                ".....",
+                "....."
+            },
+            actual);
+        LevelAssertions.MatchesSpecification(actual, expectedHeight: 4, expectedWidth: 5);
     }
 
     [Fact]
